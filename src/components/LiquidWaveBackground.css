@@ -1,0 +1,34 @@
+.liquid-wave-background {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  background: #000;
+  overflow: hidden;
+}
+
+.background-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    45deg,
+    rgba(0, 0, 0, 0.7) 0%,
+    rgba(0, 0, 0, 0.5) 50%,
+    rgba(0, 0, 0, 0.7) 100%
+  );
+  z-index: 2;
+}
+
+.liquid-wave-background:hover .background-overlay {
+  background: linear-gradient(
+    45deg,
+    rgba(0, 255, 136, 0.15) 0%,
+    rgba(0, 0, 0, 0.5) 50%,
+    rgba(0, 255, 136, 0.15) 100%
+  );
+}
