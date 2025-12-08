@@ -10,7 +10,7 @@ const apps = [
   {
     name: 'X',
     icon: '/elements/x_logo.png',
-    link: 'https://x.com',
+    link: 'https://x.com/i/communities/1998081920458981886',
   },
 ]
 
