@@ -546,9 +546,6 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen }) => {
                         >
                           <div className="message-header">
                             <span className="message-username">{msg.username}</span>
-                            {msg.username !== username && (
-                              <span className="message-time">{formatTime(msg.timestamp)}</span>
-                            )}
                           </div>
                           {msg.message && (
                             <div className="message-content">
