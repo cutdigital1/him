@@ -4,8 +4,8 @@ import { createClient, RealtimeChannel } from '@supabase/supabase-js'
 import './ChatRoom.css'
 
 // Supabase configuration
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://pmgmcmflyopusnktirpn.supabase.co'
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtZ21jbWZseW9wdXNua3RpcnBuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ3ODg5NzIsImV4cCI6MjA4MDM2NDk3Mn0.z2IBnMS2B8UPfDp8NNO9tGQDk2txRNXYoBuFo9g2PfY'
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://gtzpiykcjjwafdfwmrij.supabase.co'
+const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd0enBpeWtjamp3YWZkZndtcmlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjUyMTQ1NzUsImV4cCI6MjA4MDc5MDU3NX0.3y1fUm9ZCY67YhHLVVuqKOOmZDb5EMWv7qtdjI2qTFo'
 const supabase = createClient(supabaseUrl, supabaseKey)
 
 interface Message {
@@ -566,13 +566,11 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen }) => {
                                   <div
                                     key={i}
                                     className="reaction-item"
-                                    onClick={() => handleReactionSelect(`REACTION:/elements/react${i + 1}.png`)}
+                                    onClick={() => handleReactionSelect(`REACTION:/reactions/reaction${i + 1}.png`)}
                                   >
-                                    <img
-                                      src={`/elements/react${i + 1}.png`}
-                                      alt={`Reaction ${i + 1}`}
-                                      className="reaction-image"
-                                    />
+                                    <div className="reaction-placeholder">
+                                      <span>R{i + 1}</span>
+                                    </div>
                                   </div>
                                 ))}
                               </div>
