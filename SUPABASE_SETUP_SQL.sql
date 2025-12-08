@@ -20,6 +20,10 @@ CREATE TABLE IF NOT EXISTS online_users (
 ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE online_users ENABLE ROW LEVEL SECURITY;
 
+-- Drop existing policies if they exist (to avoid errors)
+DROP POLICY IF EXISTS "Allow all operations on messages" ON messages;
+DROP POLICY IF EXISTS "Allow all operations on online_users" ON online_users;
+
 -- Allow all operations for public chat (anyone can read/write)
 CREATE POLICY "Allow all operations on messages" 
   ON messages 
