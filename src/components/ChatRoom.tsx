@@ -122,23 +122,23 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen }) => {
 
       setUsersChannel(usersSub)
 
-      console.log('Connected to Supabase')
-      
-      // Test Supabase connection
-      const testConnection = async () => {
-        const { error: testError } = await supabase
-          .from('messages')
-          .select('count')
-          .limit(1)
-        
-        if (testError) {
-          console.error('Supabase connection test failed:', testError)
+      // Fetch initial user count
+      const fetchUserCount = async () => {
+        const { count, error } = await supabase
+          .from('online_users')
+          .select('*', { count: 'exact', head: true })
+
+        if (!error) {
+          setUserCount(count || 0)
+          console.log('Initial user count:', count || 0)
         } else {
-          console.log('Supabase connection test successful')
+          console.error('Error fetching user count:', error)
         }
       }
-      
-      testConnection()
+
+      fetchUserCount()
+
+      console.log('Connected to Supabase')
     }
 
     return () => {
@@ -189,11 +189,15 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen }) => {
           .upsert({
             username: trimmedUsername,
             last_seen: new Date().toISOString()
+          }, {
+            onConflict: 'username'
           })
 
         if (userError) {
           console.error('Error adding user to online users:', userError)
           // Don't block user from entering chat if this fails
+        } else {
+          console.log('User added to online users:', trimmedUsername)
         }
       } catch (err) {
         console.error('Exception adding user to online users:', err)
@@ -201,6 +205,34 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen }) => {
       }
     }
   }
+
+  // Update last_seen periodically to keep user "online"
+  useEffect(() => {
+    if (!usernameSubmitted || !username) return
+
+    const updateLastSeen = async () => {
+      try {
+        await supabase
+          .from('online_users')
+          .upsert({
+            username: username,
+            last_seen: new Date().toISOString()
+          }, {
+            onConflict: 'username'
+          })
+      } catch (err) {
+        console.error('Error updating last_seen:', err)
+      }
+    }
+
+    // Update immediately
+    updateLastSeen()
+
+    // Update every 30 seconds to keep user online
+    const interval = setInterval(updateLastSeen, 30000)
+
+    return () => clearInterval(interval)
+  }, [usernameSubmitted, username])
 
   const handleReactionSelect = (reaction: string) => {
     setReactionPickerOpen(false)
@@ -357,9 +389,32 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen }) => {
           .from('online_users')
           .delete()
           .eq('username', username)
+          .then(({ error }) => {
+            if (error) {
+              console.error('Error removing user from online users:', error)
+            } else {
+              console.log('User removed from online users:', username)
+            }
+          })
       }
     }
   }, [isOpen, username])
+
+  // Cleanup on page unload (try to remove user when page closes)
+  useEffect(() => {
+    if (!username) return
+
+    const handleBeforeUnload = () => {
+      // Try to remove user synchronously (may not always work)
+      supabase
+        .from('online_users')
+        .delete()
+        .eq('username', username)
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [username])
 
   const formatTime = (date: Date) => {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
