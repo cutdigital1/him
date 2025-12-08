@@ -416,10 +416,6 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen }) => {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [username])
 
-  const formatTime = (date: Date) => {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  }
-
   const toggleExpanded = () => {
     setIsExpanded(!isExpanded)
   }
