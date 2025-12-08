@@ -20,7 +20,7 @@ const ArtTicker: React.FC = () => {
     { id: '2', image: '/elements/ART2.png', title: 'ART2' },
     { id: '3', image: '/elements/ART3.png', title: 'ART3' },
     { id: '4', image: '/elements/ART4.png', title: 'ART4' },
-    { id: '5', image: '/elements/ART5.png', title: 'ART5' },
+    { id: '6', image: '/elements/ART6.png', title: 'ART6' },
   ]
 
   // Duplicate items for seamless infinite loop
