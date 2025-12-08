@@ -181,9 +181,6 @@ const ArtTicker: React.FC = () => {
           </div>
         ))}
       </div>
-      <div className="scroll-indicator">
-        {isAutoScrolling ? 'Auto-scrolling • Hover to pause' : 'Paused • Mouse over to resume'}
-      </div>
     </div>
   )
 }
