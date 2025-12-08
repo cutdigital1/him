@@ -324,7 +324,9 @@
   border-radius: 12px;
   padding: 1rem;
   max-width: 70%;
+  width: fit-content;
   word-wrap: break-word;
+  align-self: flex-start;
 }
 
 .message.own-message {
