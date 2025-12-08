@@ -3,16 +3,6 @@ import './AppDock.css'
 
 const apps = [
   {
-    name: 'PFP Generator',
-    icon: '/elements/pfp_logo.png',
-    link: null, // Future functionality
-  },
-  {
-    name: 'Chat',
-    icon: '/elements/chat_logo.png',
-    link: null, // Future functionality
-  },
-  {
     name: 'Pumpfun',
     icon: '/elements/pump_logo.png',
     link: 'https://pump.fun',
@@ -24,16 +14,10 @@ const apps = [
   },
 ]
 
-interface AppDockProps {
-  onChatOpen: () => void
-}
-
-const AppDock: React.FC<AppDockProps> = ({ onChatOpen }) => {
+const AppDock: React.FC = () => {
   const handleAppClick = (app: typeof apps[0]) => {
     if (app.link) {
       window.open(app.link, '_blank')
-    } else if (app.name === 'Chat') {
-      onChatOpen()
     } else {
       // Future functionality - for now just log
       console.log(`Clicked ${app.name} - future functionality`)
@@ -52,7 +36,7 @@ const AppDock: React.FC<AppDockProps> = ({ onChatOpen }) => {
           <motion.div
             key={app.name}
             className="dock-item"
-            whileHover={{ scale: 1.2, y: -10 }}
+            whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => handleAppClick(app)}
           >

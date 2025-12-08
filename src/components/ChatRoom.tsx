@@ -13,6 +13,7 @@ interface Message {
   username: string
   message: string
   timestamp: Date
+  image_url?: string
 }
 
 interface ChatRoomProps {
@@ -21,14 +22,23 @@ interface ChatRoomProps {
 }
 
 const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen, onClose }) => {
-  const [username, setUsername] = useState('')
-  const [usernameSubmitted, setUsernameSubmitted] = useState(false)
+  const [username, setUsername] = useState(() => {
+    const savedUsername = localStorage.getItem('himChatUsername') || ''
+    return savedUsername
+  })
+  const [usernameSubmitted, setUsernameSubmitted] = useState(() => {
+    const savedUsername = localStorage.getItem('himChatUsername')
+    return !!savedUsername
+  })
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [userCount, setUserCount] = useState(0)
   const [isTyping, setIsTyping] = useState(false)
   const [messagesChannel, setMessagesChannel] = useState<RealtimeChannel | null>(null)
   const [usersChannel, setUsersChannel] = useState<RealtimeChannel | null>(null)
+  const [isExpanded, setIsExpanded] = useState(false)
+  const [reactionPickerOpen, setReactionPickerOpen] = useState(false)
+  const [selectedReaction, setSelectedReaction] = useState<string | null>(null)
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
@@ -39,18 +49,22 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen, onClose }) => {
       const loadMessages = async () => {
         const { data, error } = await supabase
           .from('messages')
-          .select('*')
+          .select('id, username, message, created_at')
           .order('created_at', { ascending: true })
           .limit(50)
 
-        if (data && !error) {
-          const formattedMessages: Message[] = data.map(msg => ({
+        if (error) {
+          console.error('Error loading messages:', error)
+        } else if (data) {
+          const formattedMessages: Message[] = data.map((msg: any) => ({
             id: msg.id,
             username: msg.username,
             message: msg.message,
-            timestamp: new Date(msg.created_at)
+            timestamp: new Date(msg.created_at),
+            image_url: undefined // Column doesn't exist in schema
           }))
           setMessages(formattedMessages)
+          console.log('Loaded messages:', formattedMessages.length)
         }
       }
 
@@ -64,15 +78,28 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen, onClose }) => {
           schema: 'public',
           table: 'messages'
         }, (payload) => {
+          console.log('Real-time message received:', payload)
           const newMessage: Message = {
             id: payload.new.id,
             username: payload.new.username,
             message: payload.new.message,
-            timestamp: new Date(payload.new.created_at)
+            timestamp: new Date(payload.new.created_at),
+            image_url: undefined // Column doesn't exist in schema
           }
-          setMessages(prev => [...prev, newMessage])
+          setMessages(prev => {
+            // Check if message already exists (avoid duplicates)
+            const exists = prev.some(msg => msg.id === newMessage.id)
+            if (exists) {
+              console.log('Message already exists, skipping duplicate')
+              return prev
+            }
+            console.log('Adding new message to state')
+            return [...prev, newMessage]
+          })
         })
-        .subscribe()
+        .subscribe((status) => {
+          console.log('Messages subscription status:', status)
+        })
 
       setMessagesChannel(messagesSub)
 
@@ -97,6 +124,22 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen, onClose }) => {
       setUsersChannel(usersSub)
 
       console.log('Connected to Supabase')
+      
+      // Test Supabase connection
+      const testConnection = async () => {
+        const { data: testData, error: testError } = await supabase
+          .from('messages')
+          .select('count')
+          .limit(1)
+        
+        if (testError) {
+          console.error('Supabase connection test failed:', testError)
+        } else {
+          console.log('Supabase connection test successful')
+        }
+      }
+      
+      testConnection()
     }
 
     return () => {
@@ -130,44 +173,162 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen, onClose }) => {
 
   const handleUsernameSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (username.trim()) {
-      // Add user to online users
-      const { error: userError } = await supabase
-        .from('online_users')
-        .upsert({
-          username: username.trim(),
-          last_seen: new Date().toISOString()
-        })
-
-      if (!userError) {
-        // Add welcome message
-        await supabase
-          .from('messages')
-          .insert({
-            username: 'HIM_Bot',
-            message: `Welcome to the HIM public chatroom, ${username.trim()}!`,
-            type: 'system'
+    e.stopPropagation()
+    const trimmedUsername = username.trim()
+    if (trimmedUsername) {
+      // Save username to localStorage
+      localStorage.setItem('himChatUsername', trimmedUsername)
+      setUsername(trimmedUsername)
+      
+      // Set username as submitted first (so user can enter chat even if online_users fails)
+      setUsernameSubmitted(true)
+      
+      // Try to add user to online users (non-blocking)
+      try {
+        const { error: userError } = await supabase
+          .from('online_users')
+          .upsert({
+            username: trimmedUsername,
+            last_seen: new Date().toISOString()
           })
 
-        setUsernameSubmitted(true)
+        if (userError) {
+          console.error('Error adding user to online users:', userError)
+          // Don't block user from entering chat if this fails
+        }
+      } catch (err) {
+        console.error('Exception adding user to online users:', err)
+        // Don't block user from entering chat if this fails
       }
+    }
+  }
+
+  const handleReactionSelect = (reaction: string) => {
+    setSelectedReaction(reaction)
+    setReactionPickerOpen(false)
+    // Automatically send the reaction as a message
+    const currentUsername = username || localStorage.getItem('himChatUsername') || ''
+    if (currentUsername) {
+      sendReactionMessage(currentUsername, reaction)
+    }
+  }
+
+  const sendReactionMessage = async (currentUsername: string, reaction: string) => {
+    try {
+      const messageData: any = {
+        username: currentUsername,
+        message: reaction
+      }
+      
+      console.log('Sending reaction:', messageData)
+      
+      const { data, error } = await supabase
+        .from('messages')
+        .insert(messageData)
+        .select()
+
+      if (error) {
+        console.error('Error sending reaction:', error)
+        alert(`Failed to send reaction: ${error.message}`)
+      } else {
+        console.log('Reaction sent successfully:', data)
+        
+        // Optimistically add message to local state
+        if (data && data.length > 0) {
+          const newMessage: Message = {
+            id: data[0].id,
+            username: currentUsername,
+            message: reaction,
+            timestamp: new Date(),
+            image_url: undefined
+          }
+          setMessages(prev => {
+            const exists = prev.some(msg => msg.id === newMessage.id)
+            if (exists) return prev
+            return [...prev, newMessage]
+          })
+        }
+      }
+    } catch (err: any) {
+      console.error('Exception sending reaction:', err)
+      alert(`Failed to send reaction: ${err?.message || err}`)
     }
   }
 
   const handleMessageSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (message.trim() && username) {
-      const { error } = await supabase
-        .from('messages')
-        .insert({
-          username: username,
-          message: message.trim(),
-          type: 'user'
-        })
+    e.stopPropagation()
+    
+    console.log('handleMessageSubmit called', { message, username })
+    
+    // Get username from localStorage if not in state
+    const currentUsername = username || localStorage.getItem('himChatUsername') || ''
+    
+    console.log('Current username:', currentUsername)
+    
+    if (!currentUsername) {
+      console.error('No username found. Please enter a username first.')
+      alert('Please enter a username first.')
+      return
+    }
 
-      if (!error) {
-        setMessage('')
+    const messageToSend = message.trim()
+    if (!messageToSend) {
+      console.log('No message to send')
+      return
+    }
+
+    // Clear the input immediately for better UX
+    setMessage('')
+
+    // Send message
+    try {
+      const messageData: any = {
+        username: currentUsername,
+        message: messageToSend
       }
+      
+      console.log('Attempting to insert message:', messageData)
+      
+      const { data, error } = await supabase
+        .from('messages')
+        .insert(messageData)
+        .select()
+
+      if (error) {
+        console.error('Error sending message:', error)
+        console.error('Error details:', JSON.stringify(error, null, 2))
+        // Restore message if send failed
+        setMessage(messageToSend)
+        alert(`Failed to send message: ${error.message}. Check console for details.`)
+      } else {
+        console.log('Message sent successfully:', data)
+        
+        // Optimistically add message to local state immediately
+        // (in case real-time subscription has a delay)
+        if (data && data.length > 0) {
+          const newMessage: Message = {
+            id: data[0].id,
+            username: currentUsername,
+            message: messageToSend,
+            timestamp: new Date(data[0].created_at || new Date()),
+            image_url: undefined
+          }
+          setMessages(prev => {
+            // Check if message already exists (avoid duplicates)
+            const exists = prev.some(msg => msg.id === newMessage.id)
+            if (exists) {
+              return prev
+            }
+            return [...prev, newMessage]
+          })
+        }
+      }
+    } catch (err: any) {
+      console.error('Exception sending message:', err)
+      // Restore message if send failed
+      setMessage(messageToSend)
+      alert(`Failed to send message: ${err?.message || err}`)
     }
   }
 
@@ -206,108 +367,239 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen, onClose }) => {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   }
 
+  const toggleExpanded = () => {
+    setIsExpanded(!isExpanded)
+  }
+
+  // Prevent background scrolling when chat is expanded
+  useEffect(() => {
+    if (isExpanded) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [isExpanded])
+
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div
-          className="chat-overlay"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-        >
+        <>
+          {isExpanded && (
+            <motion.div
+              className="chat-overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={toggleExpanded}
+            />
+          )}
           <motion.div
-            className="chat-window"
-            initial={{ scale: 0.8, opacity: 0, y: 50 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.8, opacity: 0, y: 50 }}
+            className={`chat-window ${isExpanded ? 'expanded' : 'compact'}`}
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{
+              scale: 1,
+              opacity: 1,
+              width: isExpanded ? '90vw' : '320px',
+              height: isExpanded ? '80vh' : '70px'
+            }}
+            exit={{ scale: 0.8, opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            onClick={(e) => e.stopPropagation()}
+            drag={false}
+            onWheel={(e) => {
+              if (isExpanded) {
+                e.stopPropagation()
+              }
+            }}
           >
             <div className="chat-header">
-              <h2>HIM PUBLIC CHATROOM</h2>
-              <div className="chat-info">
-                <span className="user-count">{userCount} users online</span>
-                <button className="close-button" onClick={onClose}>×</button>
-              </div>
+              {isExpanded ? (
+                <>
+                  <h2>HIM PUBLIC CHATROOM</h2>
+                  <div className="chat-info">
+                    <span className="user-count">{userCount} users online</span>
+                  </div>
+                  <button className="close-button" onClick={toggleExpanded}>×</button>
+                </>
+              ) : (
+                <div className="compact-header">
+                  <span className="chat-title">HIM CHAT</span>
+                  <span className="user-count-compact">{userCount}</span>
+                  <button className="join-button" onClick={(e) => { e.stopPropagation(); toggleExpanded(); }}>JOIN</button>
+                </div>
+              )}
             </div>
 
-            {!usernameSubmitted ? (
-              <div className="username-prompt">
-                <motion.div
-                  className="username-form"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.2 }}
-                >
-                  <h3>ENTER YOUR IDENTITY</h3>
-                  <form onSubmit={handleUsernameSubmit}>
-                    <input
-                      type="text"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      placeholder="Choose your username..."
-                      maxLength={20}
-                      autoFocus
-                    />
-                    <motion.button
-                      type="submit"
-                      className="enter-button"
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      disabled={!username.trim()}
-                    >
-                      ENTER CHATROOM
-                    </motion.button>
-                  </form>
-                </motion.div>
-              </div>
-            ) : (
-              <div className="chat-content">
-                <div className="messages-container">
-                  {messages.map((msg) => (
+            {isExpanded && (
+              <div className="chat-body">
+                {!usernameSubmitted ? (
+                  <div className="username-prompt">
                     <motion.div
-                      key={msg.id}
-                      className={`message ${msg.username === username ? 'own-message' : ''}`}
-                      initial={{ opacity: 0, x: msg.username === username ? 20 : -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.3 }}
+                      className="username-form"
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.2 }}
                     >
-                      <div className="message-header">
-                        <span className="message-username">{msg.username}</span>
-                        <span className="message-time">{formatTime(msg.timestamp)}</span>
-                      </div>
-                      <div className="message-content">{msg.message}</div>
+                      <h3>ENTER YOUR IDENTITY</h3>
+                      <form 
+                        onSubmit={handleUsernameSubmit}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="text"
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value)}
+                          placeholder="Choose your username..."
+                          maxLength={20}
+                          autoFocus
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && username.trim()) {
+                              e.preventDefault()
+                              handleUsernameSubmit(e as any)
+                            }
+                          }}
+                        />
+                        <motion.button
+                          type="submit"
+                          className="enter-button"
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          disabled={!username.trim()}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            console.log('ENTER CHATROOM button clicked', { username: username.trim() })
+                            if (!username.trim()) {
+                              e.preventDefault()
+                            }
+                          }}
+                        >
+                          ENTER CHATROOM
+                        </motion.button>
+                      </form>
                     </motion.div>
-                  ))}
-                  <div ref={messagesEndRef} />
-                </div>
+                  </div>
+                ) : (
+                  <div className="chat-content">
+                    <div className="messages-container">
+                      {messages.map((msg) => (
+                        <motion.div
+                          key={msg.id}
+                          className={`message ${msg.username === username ? 'own-message' : ''}`}
+                          initial={{ opacity: 0, x: msg.username === username ? 20 : -20 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ duration: 0.3 }}
+                        >
+                          <div className="message-header">
+                            <span className="message-username">{msg.username}</span>
+                            {msg.username !== username && (
+                              <span className="message-time">{formatTime(msg.timestamp)}</span>
+                            )}
+                          </div>
+                          {msg.message && (
+                            <div className="message-content">
+                              {msg.message.startsWith('REACTION:') ? (
+                                <img 
+                                  src={msg.message.replace('REACTION:', '')} 
+                                  alt="Reaction" 
+                                  className="reaction-image"
+                                  onError={(e) => {
+                                    // If image fails to load, show placeholder
+                                    const target = e.target as HTMLImageElement
+                                    target.style.display = 'none'
+                                    target.parentElement!.innerHTML = '<span style="color: rgba(0, 255, 136, 0.6);">[Reaction]</span>'
+                                  }}
+                                />
+                              ) : (
+                                msg.message
+                              )}
+                            </div>
+                          )}
+                        </motion.div>
+                      ))}
+                      <div ref={messagesEndRef} />
+                    </div>
 
-                <form className="message-form" onSubmit={handleMessageSubmit}>
-                  <input
-                    type="text"
-                    value={message}
-                    onChange={(e) => {
-                      setMessage(e.target.value)
-                      handleTyping()
-                    }}
-                    placeholder="Type your message..."
-                    maxLength={500}
-                  />
-                  <motion.button
-                    type="submit"
-                    className="send-button"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    disabled={!message.trim()}
-                  >
-                    SEND
-                  </motion.button>
-                </form>
+                    <form 
+                      className="message-form" 
+                      onSubmit={handleMessageSubmit} 
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey && message.trim()) {
+                          e.preventDefault()
+                          handleMessageSubmit(e as any)
+                        }
+                      }}
+                    >
+                      <div className="input-row">
+                        <input
+                          type="text"
+                          value={message}
+                          onChange={(e) => {
+                            setMessage(e.target.value)
+                            handleTyping()
+                          }}
+                          placeholder="Type your message..."
+                          maxLength={500}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey && message.trim()) {
+                              e.preventDefault()
+                              handleMessageSubmit(e as any)
+                            }
+                          }}
+                        />
+                        <div className="attach-button-wrapper">
+                          <button
+                            type="button"
+                            className="attach-button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              e.preventDefault()
+                              setReactionPickerOpen(!reactionPickerOpen)
+                            }}
+                          >
+                            📎
+                          </button>
+                          {reactionPickerOpen && (
+                            <div className="reaction-picker">
+                              <div className="reaction-grid">
+                                {Array.from({ length: 6 }, (_, i) => (
+                                  <div
+                                    key={i}
+                                    className="reaction-item"
+                                    onClick={() => handleReactionSelect(`REACTION:/reactions/reaction${i + 1}.png`)}
+                                  >
+                                    <div className="reaction-placeholder">
+                                      <span>R{i + 1}</span>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                        <motion.button
+                          type="submit"
+                          className="send-button"
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          disabled={!message.trim()}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            console.log('Send button clicked', { message, username })
+                          }}
+                        >
+                          SEND
+                        </motion.button>
+                      </div>
+                    </form>
+                  </div>
+                )}
               </div>
             )}
           </motion.div>
-        </motion.div>
+        </>
       )}
     </AnimatePresence>
   )

@@ -6,6 +6,11 @@
   overflow-y: auto;
   background: #000;
   scroll-behavior: smooth;
+  cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22" stroke="%2300ff88" stroke-width="2"/><line x1="2" y1="12" x2="22" y2="12" stroke="%2300ff88" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="%2300ff88" stroke-width="2"/></svg>') 12 12, crosshair;
+}
+
+.app * {
+  cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22" stroke="%2300ff88" stroke-width="2"/><line x1="2" y1="12" x2="22" y2="12" stroke="%2300ff88" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="%2300ff88" stroke-width="2"/></svg>') 12 12, crosshair;
 }
 
 .app::before {
@@ -43,6 +48,30 @@
   align-items: center;
   justify-content: center;
   width: 100%;
+  position: relative;
+}
+
+.hero-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  position: relative;
+  min-height: 400px;
+}
+
+.hero-content .app-dock {
+  position: fixed;
+  left: 2rem;
+  top: 2rem;
+  transform: none;
+}
+
+.hero-content .chat-window {
+  position: fixed;
+  right: 2rem;
+  top: 2rem;
+  transform: none;
 }
 
 .typing-section {
@@ -81,41 +110,24 @@
   }
 }
 
-.grid-section {
-  padding: 1rem 2rem 4rem 2rem;
+.ticker-section {
+  padding: 2rem 1rem 4rem 1rem;
   width: 100%;
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
 }
 
-.art-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
-  width: 100%;
-}
-
-.art-square {
-  aspect-ratio: 1;
-  background: linear-gradient(135deg, rgba(0, 255, 136, 0.05) 0%, rgba(0, 0, 0, 0.4) 100%);
-  backdrop-filter: blur(10px);
-  border-radius: 12px;
-  border: 1px solid rgba(0, 255, 136, 0.2);
-  box-shadow: 
-    0 8px 32px rgba(0, 255, 136, 0.1),
-    inset 0 1px 1px rgba(255, 255, 255, 0.05);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.art-square:hover {
-  border-color: rgba(0, 255, 136, 0.4);
-  box-shadow: 
-    0 12px 48px rgba(0, 255, 136, 0.2),
-    inset 0 1px 1px rgba(255, 255, 255, 0.1);
-  transform: translateY(-4px);
-}
-
 @media (max-width: 768px) {
+  .hero-content .app-dock {
+    left: 1rem;
+    top: 1rem;
+  }
+
+  .hero-content .chat-window {
+    right: 1rem;
+    top: 1rem;
+  }
+
   .typing-text {
     font-size: 3rem;
   }
@@ -127,6 +139,16 @@
 }
 
 @media (max-width: 480px) {
+  .hero-content .app-dock {
+    left: 0.5rem;
+    top: 0.5rem;
+  }
+
+  .hero-content .chat-window {
+    right: 0.5rem;
+    top: 0.5rem;
+  }
+
   .typing-text {
     font-size: 2rem;
   }

@@ -1,0 +1,59 @@
+.ambient-particles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.ambient-particle {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  box-shadow: 
+    0 0 4px rgba(255, 255, 255, 0.6),
+    0 0 8px rgba(255, 255, 255, 0.4);
+  animation: floatAround infinite ease-in-out;
+}
+
+@keyframes floatAround {
+  0% {
+    transform: translate(0, 0) scale(0.8);
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate(
+      calc(var(--random-x, 0) * 0.3px),
+      calc(var(--random-y, 0) * 0.3px)
+    ) scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate(
+      calc(var(--random-x, 0) * 0.6px),
+      calc(var(--random-y, 0) * 0.6px)
+    ) scale(1.1);
+    opacity: 0.7;
+  }
+  75% {
+    transform: translate(
+      calc(var(--random-x, 0) * 0.9px),
+      calc(var(--random-y, 0) * 0.9px)
+    ) scale(0.9);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate(
+      calc(var(--random-x, 0) * 1.2px),
+      calc(var(--random-y, 0) * 1.2px)
+    ) scale(0.6);
+    opacity: 0;
+  }
+}
+

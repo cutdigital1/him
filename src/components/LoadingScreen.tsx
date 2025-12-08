@@ -18,20 +18,20 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({ onLoadingComplete }) => {
       })
     }, 500)
 
-    // Animate progress bar
+    // Animate progress bar - sped up
     const progressInterval = setInterval(() => {
       setProgress(prev => {
         if (prev >= 100) {
           clearInterval(progressInterval)
           clearInterval(ellipsesInterval)
-          setTimeout(onLoadingComplete, 500) // Small delay before transitioning
+          setTimeout(onLoadingComplete, 300) // Small delay before transitioning
           return 100
         }
-        // Variable speed - slower at start and end, faster in middle
-        const increment = prev < 20 ? 2 : prev > 80 ? 1 : 3
+        // Variable speed - faster overall
+        const increment = prev < 20 ? 4 : prev > 80 ? 2 : 6
         return Math.min(prev + increment, 100)
       })
-    }, 50)
+    }, 30)
 
     return () => {
       clearInterval(progressInterval)
