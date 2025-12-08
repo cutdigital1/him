@@ -566,11 +566,13 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen }) => {
                                   <div
                                     key={i}
                                     className="reaction-item"
-                                    onClick={() => handleReactionSelect(`REACTION:/reactions/reaction${i + 1}.png`)}
+                                    onClick={() => handleReactionSelect(`REACTION:/elements/react${i + 1}.png`)}
                                   >
-                                    <div className="reaction-placeholder">
-                                      <span>R{i + 1}</span>
-                                    </div>
+                                    <img
+                                      src={`/elements/react${i + 1}.png`}
+                                      alt={`Reaction ${i + 1}`}
+                                      className="reaction-image"
+                                    />
                                   </div>
                                 ))}
                               </div>
