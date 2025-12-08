@@ -10,13 +10,13 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({ onLoadingComplete }) => {
   const [ellipses, setEllipses] = useState('')
 
   useEffect(() => {
-    // Animate ellipses
+    // Animate ellipses - faster so all 3 dots appear before loading completes
     const ellipsesInterval = setInterval(() => {
       setEllipses(prev => {
         if (prev === '...') return ''
         return prev + '.'
       })
-    }, 500)
+    }, 200)
 
     // Animate progress bar - sped up
     const progressInterval = setInterval(() => {
