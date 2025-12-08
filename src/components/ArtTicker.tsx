@@ -9,7 +9,7 @@ interface ArtItem {
 
 const ArtTicker: React.FC = () => {
   const [scrollPosition, setScrollPosition] = useState(0)
-  const [isAutoScrolling, setIsAutoScrolling] = useState(true)
+  const [isAutoScrolling] = useState(true)
   const [isHovered, setIsHovered] = useState(false)
   const tickerRef = useRef<HTMLDivElement>(null)
   const autoScrollRef = useRef<NodeJS.Timeout | null>(null)
