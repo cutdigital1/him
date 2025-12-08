@@ -5,7 +5,7 @@ const apps = [
   {
     name: 'Pumpfun',
     icon: '/elements/pump_logo.png',
-    link: 'https://pump.fun',
+    link: 'https://pump.fun/coin/GeGDoC38qd123FgmEceczBrfiEuieBhTNgnnAagopump',
   },
   {
     name: 'X',
