@@ -532,38 +532,45 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen }) => {
                 ) : (
                   <div className="chat-content">
                     <div className="messages-container">
-                      {messages.map((msg) => (
-                        <motion.div
-                          key={msg.id}
-                          className={`message ${msg.username === username ? 'own-message' : ''}`}
-                          initial={{ opacity: 0, x: msg.username === username ? 20 : -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ duration: 0.3 }}
-                        >
-                          <div className="message-header">
-                            <span className="message-username">{msg.username}</span>
-                          </div>
-                          {msg.message && (
-                            <div className="message-content">
-                              {msg.message.startsWith('REACTION:') ? (
-                                <img 
-                                  src={msg.message.replace('REACTION:', '')} 
-                                  alt="Reaction" 
-                                  className="reaction-image"
-                                  onError={(e) => {
-                                    // If image fails to load, show placeholder
-                                    const target = e.target as HTMLImageElement
-                                    target.style.display = 'none'
-                                    target.parentElement!.innerHTML = '<span style="color: rgba(0, 255, 136, 0.6);">[Reaction]</span>'
-                                  }}
-                                />
-                              ) : (
-                                msg.message
-                              )}
-                            </div>
-                          )}
-                        </motion.div>
-                      ))}
+                      {messages.map((msg, index) => {
+                        const prevMessage = index > 0 ? messages[index - 1] : null
+                        const showUsername = !prevMessage || prevMessage.username !== msg.username
+                        
+                        return (
+                          <motion.div
+                            key={msg.id}
+                            className={`message ${msg.username === username ? 'own-message' : ''} ${!showUsername ? 'grouped-message' : ''}`}
+                            initial={{ opacity: 0, x: msg.username === username ? 20 : -20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ duration: 0.3 }}
+                          >
+                            {showUsername && (
+                              <div className="message-header">
+                                <span className="message-username">{msg.username}</span>
+                              </div>
+                            )}
+                            {msg.message && (
+                              <div className="message-content">
+                                {msg.message.startsWith('REACTION:') ? (
+                                  <img 
+                                    src={msg.message.replace('REACTION:', '')} 
+                                    alt="Reaction" 
+                                    className="reaction-image"
+                                    onError={(e) => {
+                                      // If image fails to load, show placeholder
+                                      const target = e.target as HTMLImageElement
+                                      target.style.display = 'none'
+                                      target.parentElement!.innerHTML = '<span style="color: rgba(0, 255, 136, 0.6);">[Reaction]</span>'
+                                    }}
+                                  />
+                                ) : (
+                                  msg.message
+                                )}
+                              </div>
+                            )}
+                          </motion.div>
+                        )
+                      })}
                       <div ref={messagesEndRef} />
                     </div>
 

@@ -329,6 +329,11 @@
   align-self: flex-start;
 }
 
+.message.grouped-message {
+  margin-top: 0.25rem;
+  padding-top: 0.5rem;
+}
+
 .message.own-message {
   align-self: flex-end;
   background: rgba(0, 255, 136, 0.1);
