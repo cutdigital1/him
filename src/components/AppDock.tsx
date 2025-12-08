@@ -32,7 +32,7 @@ const AppDock: React.FC = () => {
       transition={{ duration: 1, delay: 1 }}
     >
       <div className="dock-container">
-        {apps.map((app, index) => (
+        {apps.map((app) => (
           <motion.div
             key={app.name}
             className="dock-item"

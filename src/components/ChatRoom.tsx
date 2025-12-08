@@ -21,7 +21,7 @@ interface ChatRoomProps {
   onClose: () => void
 }
 
-const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen, onClose }) => {
+const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen }) => {
   const [username, setUsername] = useState(() => {
     const savedUsername = localStorage.getItem('himChatUsername') || ''
     return savedUsername
@@ -38,7 +38,6 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen, onClose }) => {
   const [usersChannel, setUsersChannel] = useState<RealtimeChannel | null>(null)
   const [isExpanded, setIsExpanded] = useState(false)
   const [reactionPickerOpen, setReactionPickerOpen] = useState(false)
-  const [selectedReaction, setSelectedReaction] = useState<string | null>(null)
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
@@ -127,7 +126,7 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen, onClose }) => {
       
       // Test Supabase connection
       const testConnection = async () => {
-        const { data: testData, error: testError } = await supabase
+        const { error: testError } = await supabase
           .from('messages')
           .select('count')
           .limit(1)
@@ -204,7 +203,6 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ isOpen, onClose }) => {
   }
 
   const handleReactionSelect = (reaction: string) => {
-    setSelectedReaction(reaction)
     setReactionPickerOpen(false)
     // Automatically send the reaction as a message
     const currentUsername = username || localStorage.getItem('himChatUsername') || ''

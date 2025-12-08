@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import LiquidWaveBackground from './components/LiquidWaveBackground'
 import FloatingSilhouette from './components/FloatingSilhouette'
@@ -17,10 +17,6 @@ function App() {
 
   const handleLoadingComplete = () => {
     setIsLoading(false)
-  }
-
-  const handleChatToggle = () => {
-    setIsChatOpen(!isChatOpen)
   }
 
   const handleChatClose = () => {

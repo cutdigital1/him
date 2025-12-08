@@ -9,7 +9,6 @@ interface ArtItem {
 
 const ArtTicker: React.FC = () => {
   const [scrollPosition, setScrollPosition] = useState(0)
-  const [isAutoScrolling, setIsAutoScrolling] = useState(true)
   const [isHovered, setIsHovered] = useState(false)
   const tickerRef = useRef<HTMLDivElement>(null)
   const autoScrollRef = useRef<NodeJS.Timeout | null>(null)
@@ -164,7 +163,7 @@ const ArtTicker: React.FC = () => {
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
-        {artItems.map((item, index) => (
+        {artItems.map((item) => (
           <div
             key={item.id}
             className="art-item"

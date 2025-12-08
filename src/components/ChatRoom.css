@@ -105,30 +105,6 @@
   text-shadow: 0 0 5px rgba(0, 255, 136, 0.6);
 }
 
-.clear-chat-button {
-  background: rgba(255, 0, 0, 0.1);
-  border: 1px solid rgba(255, 0, 0, 0.3);
-  color: rgba(255, 100, 100, 0.9);
-  font-size: 1rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-family: 'Courier New', monospace;
-}
-
-.clear-chat-button:hover {
-  background: rgba(255, 0, 0, 0.2);
-  border-color: rgba(255, 0, 0, 0.5);
-  color: rgba(255, 150, 150, 1);
-  box-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
-  transform: scale(1.1);
-}
-
-.clear-chat-button:active {
-  transform: scale(0.95);
-}
-
 .close-button {
   position: absolute;
   top: 0.5rem;
